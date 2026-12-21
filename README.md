@@ -32,7 +32,7 @@ Open `data/season.json` and update:
   - If PlayHQ's points for a team aren't 3 per win, 1 per loss and 2 per draw or no result (a penalty, for example), add `"pointsAdjustment"` with the difference (e.g., `-2`) to that row.
 - **`Manual Tallies` (`manualTallies`)**:
   - Update `"droppedCatches"` per player (merges into the Fielding `Season Statistics` table as `Drops` and powers the **Butterfingers** `Leaderboard` card).
-  - Add one entry per round holding only that round's drops. The dashboard adds up the `Season` totals. Use `{}` for a round with no drops.
+  - Add one entry per round holding only that round's drops. The dashboard adds up the `Season` totals. Every played round needs an entry, so use `{}` for a round with no drops.
   - Player names can be written in either `"Last, First"` or `"First Last"` format (case-insensitive). If you use a name that differs from PlayHQ's, add it to `"nicknames"`.
   - To track additional custom `Manual Tallies` on the `Leaderboard`, add another key alongside `"droppedCatches"`, by round or as plain player totals. Each extra key becomes its own `Leaderboard` card, titled from the key name (`"finesTin"` → **Fines Tin**):
     ```json
@@ -58,7 +58,7 @@ Open `data/season.json` and update:
 npm run check-data
 ```
 
-This lists anything wrong with the round's data: a CSV that isn't the expected export, the two CSVs having different dates, a tally name that isn't in PlayHQ, ladder rows that don't add up, or a ladder that disagrees with our match results. The same check runs as part of `npm test`, so a mistake stops the deploy and the live site stays as it was.
+This lists anything wrong with the round's data: a CSV that isn't the expected export, the two CSVs having different dates, a tally name that isn't in PlayHQ, a played round with no drops entry, a missing or misplaced ladder team, ladder rows that don't add up, or a ladder that disagrees with our match results. The same check runs as part of `npm test`, so a mistake stops the deploy and the live site stays as it was.
 
 ### 4. Commit and push to `main`
 

@@ -99,12 +99,23 @@ function checkCsv(
   )
 }
 
-/** Our record in ladder rounds; finals and byes are left out. */
+function hasBeenPlayed(match: ParsedMatchRow): boolean {
+  return (
+    !['UPCOMING', 'IN PROGRESS', 'LIVE'].includes(match.status) &&
+    !isByeMatch(match)
+  )
+}
+
+/** Finals don't count towards the ladder. */
+function isLadderMatch(match: ParsedMatchRow): boolean {
+  return /^round \d+$/i.test(match.roundName)
+}
+
+/** Our record in the ladder rounds played so far. */
 function countOurResults(matches: ParsedMatchRow[], teamName: string) {
   const record = { won: 0, lost: 0, drawnOrNoResult: 0 }
   for (const match of matches) {
-    if (['UPCOMING', 'IN PROGRESS', 'LIVE'].includes(match.status)) continue
-    if (!/^round \d+$/i.test(match.roundName) || isByeMatch(match)) continue
+    if (!hasBeenPlayed(match) || !isLadderMatch(match)) continue
     const winner = /^(.*) won\b/i.exec(match.result)?.[1]
     if (winner === undefined) record.drawnOrNoResult++
     else if (isSameTeam(winner, teamName)) record.won++
@@ -135,6 +146,33 @@ function checkLadder(
     }
   }
 
+  const rows = [...ladder].sort((a, b) => a.position - b.position)
+  if (rows.some((row, index) => row.position !== index + 1)) {
+    problems.push(
+      `Ladder: positions should run from 1 to ${rows.length} with no gaps or repeats.`,
+    )
+  }
+  for (const [index, row] of rows.entries()) {
+    const above = rows[index - 1]
+    if (above && row.points > above.points) {
+      problems.push(
+        `Ladder: ${row.team} has more points than ${above.team} but is listed below them.`,
+      )
+    }
+  }
+
+  const fixtureTeams = matches
+    .filter((match) => isLadderMatch(match) && !isByeMatch(match))
+    .flatMap((match) => [match.homeTeam, match.awayTeam])
+  for (const name of new Set(fixtureTeams)) {
+    const count = ladder.filter((row) => isSameTeam(row.team, name)).length
+    if (count !== 1 && !isSameTeam(name, team.name)) {
+      problems.push(
+        `Ladder: ${name} should be listed once but is listed ${count} times.`,
+      )
+    }
+  }
+
   const ours = ladder.find((row) => isSameTeam(row.team, team.name))
   if (!ours) {
     problems.push(`Ladder: "${team.name}" is missing.`)
@@ -151,6 +189,32 @@ function checkLadder(
     )
   }
   return problems
+}
+
+/** Drops are entered by hand, so an unlisted round is probably a forgotten one. */
+function checkDropsEntered(
+  { manualTallies }: SeasonConfig,
+  matches: ParsedMatchRow[],
+): string[] {
+  const labels = Object.keys(manualTallies?.droppedCatches ?? {})
+  const isCovered = (roundName: string) =>
+    labels.some((label) => {
+      if (label.toLowerCase() === roundName.toLowerCase()) return true
+      const range = /^rounds (\d+)-(\d+)$/i.exec(label)
+      const round = /^round (\d+)$/i.exec(roundName)
+      return (
+        range !== null &&
+        round !== null &&
+        Number(round[1]) >= Number(range[1]) &&
+        Number(round[1]) <= Number(range[2])
+      )
+    })
+  return matches
+    .filter((match) => hasBeenPlayed(match) && !isCovered(match.roundName))
+    .map(
+      ({ roundName }) =>
+        `droppedCatches: ${roundName} has no entry. Add its drops, or "${roundName}": {} if there were none.`,
+    )
 }
 
 function checkTallyNames(
@@ -196,8 +260,10 @@ export function checkSeasonData(
   }
   // An unreadable CSV would make every check against it fail as well.
   if (matchCsvProblems.length === 0) {
+    const matches = parseMatchResults(matchResults.contents)
     problems.push(
-      ...checkLadder(season, parseMatchResults(matchResults.contents)),
+      ...checkLadder(season, matches),
+      ...checkDropsEntered(season, matches),
     )
   }
   if (statsCsvProblems.length === 0) {

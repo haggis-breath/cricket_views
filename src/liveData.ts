@@ -8,16 +8,19 @@ export interface DatedFile {
 }
 
 /**
- * Returns the newest date-stamped file (`YYYY-MM-DD-*.csv`).
- * ISO dates sort lexicographically, so the last filename is the latest export.
+ * Returns the newest date-stamped file (`YYYY-MM-DD-*.csv`), ignoring undated
+ * ones. ISO dates sort lexicographically, so the last is the latest export.
  */
 export function pickLatestDatedFile(files: Record<string, string>): DatedFile {
-  const path = Object.keys(files).sort().at(-1)
-  if (!path) return { date: '', contents: '' }
-  return {
-    date: /\d{4}-\d{2}-\d{2}/.exec(path)?.[0] ?? '',
-    contents: files[path],
-  }
+  const latest = Object.entries(files)
+    .map(([path, contents]) => ({
+      date: /(\d{4}-\d{2}-\d{2})-[^/]*$/.exec(path)?.[1] ?? '',
+      contents,
+    }))
+    .filter((file) => file.date !== '')
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .at(-1)
+  return latest ?? { date: '', contents: '' }
 }
 
 export const liveSeason: SeasonConfig = seasonJson

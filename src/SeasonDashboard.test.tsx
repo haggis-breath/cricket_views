@@ -1893,6 +1893,7 @@ describe('pickLatestDatedFile', () => {
         '../2026-11-08-match-results.csv': 'round 5',
         '../2026-10-23-match-results.csv': 'fixture',
         '../2026-11-15-match-results.csv': 'round 6',
+        '../new-match-results.csv': 'undated',
       }),
     ).toEqual({ date: '2026-11-15', contents: 'round 6' })
     expect(pickLatestDatedFile({})).toEqual({ date: '', contents: '' })
