@@ -5,6 +5,11 @@ export interface ManualTalliesConfig {
   [categoryKey: string]: Record<string, number> | undefined
 }
 
+/** Player name to count, or a round label to that round's player counts. */
+export type ManualTallyInput = Record<string, number | Record<string, number>>
+
+export type ManualTalliesInput = Record<string, ManualTallyInput | undefined>
+
 export interface OptionalRateMetric {
   display: string
   value: number | null
@@ -606,6 +611,44 @@ export function formatBestBowling(rawBbi: string | undefined): string {
     return '-'
   }
   return trimmed.replace('--', '/')
+}
+
+/**
+ * Adds up per-round tallies into Season totals and swaps nicknames for the
+ * PlayHQ name, so everything downstream sees one count per player.
+ */
+export function totalManualTallies(
+  tallies: ManualTalliesInput = {},
+  nicknames: Record<string, string> = {},
+): ManualTalliesConfig {
+  const playHqNameByKey = new Map(
+    Object.entries(nicknames).map(([nickname, playHqName]) => [
+      getPlayerKey(nickname),
+      playHqName,
+    ]),
+  )
+  const totals: ManualTalliesConfig = {}
+
+  for (const [category, entries] of Object.entries(tallies)) {
+    if (!entries || typeof entries !== 'object') continue
+    const counts = new Map<string, number>()
+    const add = (rawName: string, count: number) => {
+      const name = normalizePlayerName(
+        playHqNameByKey.get(getPlayerKey(rawName)) ?? rawName,
+      )
+      counts.set(name, (counts.get(name) ?? 0) + count)
+    }
+    for (const [label, value] of Object.entries(entries)) {
+      if (typeof value === 'number') {
+        add(label, value)
+      } else {
+        for (const [name, count] of Object.entries(value)) add(name, count)
+      }
+    }
+    totals[category] = Object.fromEntries(counts)
+  }
+
+  return totals
 }
 
 interface ExtractedPlayerTally {

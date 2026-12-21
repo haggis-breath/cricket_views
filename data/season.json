@@ -6,8 +6,7 @@
     "association": "Newcastle District Cricket Association Inc."
   },
   "season": {
-    "title": "2026/27 Summer",
-    "lastUpdated": "Round 11 (19 Dec 2026)"
+    "title": "2026/27 Summer"
   },
   "ladder": [
     {
@@ -93,20 +92,41 @@
   ],
   "manualTallies": {
     "droppedCatches": {
-      "Jake Martin": 5,
-      "Craig Hearnden": 4,
-      "Kale Hook": 3,
-      "Tyran Cameron": 3,
-      "Andrew Moffat": 2,
-      "Alistair Osborne": 1,
-      "Mitchell Owen": 1,
-      "Thomas Peeters": 1,
-      "David Stavely": 1,
-      "Ewan Bauer": 1,
-      "Brock Estatheo": 1,
-      "Nathan Standing": 1,
-      "Sanam Pariyar Lavre": 1,
-      "Cameron Haines": 1
+      "Rounds 1-6": {
+        "Craig Hearnden": 4,
+        "Kale Hook": 3,
+        "Andrew Moffat": 2,
+        "Alistair Osborne": 1,
+        "Mitchell Owen": 1,
+        "Thomas Peeters": 1,
+        "Jake Martin": 1,
+        "Tyran Cameron": 1,
+        "David Stavely": 1,
+        "Ewan Bauer": 1
+      },
+      "Round 7": {
+        "Brock Estatheo": 1,
+        "Nathan Standing": 1
+      },
+      "Round 8": {
+        "Sanam Lavre": 1,
+        "Jake Martin": 1
+      },
+      "Round 9": {
+        "Cam Haines": 1,
+        "Jake Martin": 1,
+        "Ty Cameron": 1
+      },
+      "Round 10": {
+        "Jake Martin": 2,
+        "Ty Cameron": 1
+      },
+      "Round 11": {}
     }
+  },
+  "nicknames": {
+    "Cam Haines": "Cameron Haines",
+    "Sanam Lavre": "Sanam Pariyar Lavre",
+    "Ty Cameron": "Tyran Cameron"
   }
 }

@@ -8,7 +8,9 @@
   - `src/SeasonDashboard.tsx`: Main UI component.
   - `src/seasonStats.ts`: Parsing and calculation of batting, bowling, fielding, and leaderboard stats.
   - `src/matchResults.ts`: Parsing of match results and fixtures.
-  - `data/season.json`: Team metadata, season info, competition ladder, and manual tallies.
+  - `src/liveData.ts`: Picks the newest CSV exports and loads `data/season.json`.
+  - `src/checkSeasonData.ts`: Checks a round's data; its test blocks the deploy on mistakes.
+  - `data/season.json`: Team metadata, season info, competition ladder, manual tallies by round, and nicknames.
 
 ## Operating Principles: Pragmatic & Lean
 
@@ -30,4 +32,4 @@ This project has a small footprint and low complexity. Agents working in this re
    - Preserve existing behavior and test coverage for CSV parsing and stat calculations.
 
 5. **Weekly Updates**:
-   - For weekly stats updates, follow the simple 3-step workflow documented in `README.md`.
+   - For weekly stats updates, follow the simple 4-step workflow documented in `README.md`.

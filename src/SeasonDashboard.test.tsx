@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import { SeasonDashboard, pickLatestDatedFile } from './SeasonDashboard'
+import { pickLatestDatedFile } from './liveData'
+import { SeasonDashboard } from './SeasonDashboard'
 import seasonData from '../data/season.json'
 import matchResultsCsv from '../2026-10-23-match-results.csv?raw'
 import combinedStatsCsv from '../2026-10-23-combined-batting-bowling-fielding.csv?raw'
@@ -50,7 +51,7 @@ describe('SeasonDashboard', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/2026\/27 Summer/i)).toBeInTheDocument()
     expect(
-      screen.getByText(`Last updated: ${seasonData.season.lastUpdated}`),
+      screen.getByText('Last updated: Round 2 (17 Oct 2026)'),
     ).toBeInTheDocument()
 
     expect(screen.queryByRole('link', { name: /PlayHQ/i })).not.toBeInTheDocument()
@@ -1892,8 +1893,37 @@ describe('pickLatestDatedFile', () => {
         '../2026-11-08-match-results.csv': 'round 5',
         '../2026-10-23-match-results.csv': 'fixture',
         '../2026-11-15-match-results.csv': 'round 6',
+        '../new-match-results.csv': 'undated',
       }),
-    ).toBe('round 6')
-    expect(pickLatestDatedFile({})).toBe('')
+    ).toEqual({ date: '2026-11-15', contents: 'round 6' })
+    expect(pickLatestDatedFile({})).toEqual({ date: '', contents: '' })
+  })
+})
+
+describe('per-round Manual Tallies', () => {
+  test('adds rounds into Season totals and matches nicknames to PlayHQ names', () => {
+    render(
+      <SeasonDashboard
+        seasonJson={{
+          ...ladderFixtureSeason,
+          manualTallies: {
+            droppedCatches: {
+              'Rounds 1-6': { 'Tyran Cameron': 1, 'Craig Hearnden': 2 },
+              'Round 7': { 'Ty Cameron': 2 },
+              'Round 8': {},
+            },
+          },
+          nicknames: { 'Ty Cameron': 'Tyran Cameron' },
+        }}
+        matchResultsCsv={matchResultsCsv}
+        combinedStatsCsv={combinedStatsCsv}
+      />,
+    )
+
+    const card = screen.getByRole('article', { name: 'Butterfingers' })
+    expect(within(card).getByText('Tyran Cameron')).toBeInTheDocument()
+    expect(within(card).getByText('3')).toBeInTheDocument()
+    expect(within(card).getByText('Craig Hearnden')).toBeInTheDocument()
+    expect(within(card).queryByText('Ty Cameron')).not.toBeInTheDocument()
   })
 })

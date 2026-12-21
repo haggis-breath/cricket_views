@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check-data": "vitest run src/checkSeasonData.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
