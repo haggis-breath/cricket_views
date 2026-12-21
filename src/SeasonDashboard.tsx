@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import defaultSeasonData from '../data/season.json'
 import clubLogoUrl from '../Logo.png'
+import { liveCombinedStats, liveMatchResults, liveSeason } from './liveData'
 import {
+  formatLastUpdated,
   formatMatchDate,
   isByeMatch,
   isSameTeam,
@@ -12,13 +13,14 @@ import {
   selectNextUpcomingMatch,
 } from './matchResults'
 import {
-  type ManualTalliesConfig,
+  type ManualTalliesInput,
   STATS_DISCIPLINES,
   STATS_DISCIPLINE_ORDER,
   type SortDirection,
   type StatsDiscipline,
   buildLeaderboardCards,
   parseSeasonStats,
+  totalManualTallies,
 } from './seasonStats'
 
 export type RetroThemeId = 'ch9' | 'snes' | 'club'
@@ -250,31 +252,6 @@ const RETRO_THEMES: Record<RetroThemeId, RetroThemeStyle> = {
   },
 }
 
-/**
- * Returns the contents of the newest date-stamped file (`YYYY-MM-DD-*.csv`).
- * ISO dates sort lexicographically, so the last filename is the latest export.
- */
-export function pickLatestDatedFile(files: Record<string, string>): string {
-  const paths = Object.keys(files).sort()
-  return paths.length > 0 ? files[paths[paths.length - 1]] : ''
-}
-
-// Weekly PlayHQ exports dropped into the repo root are picked up automatically.
-const defaultMatchResultsCsv = pickLatestDatedFile(
-  import.meta.glob<string>('../*-match-results.csv', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  }),
-)
-const defaultCombinedStatsCsv = pickLatestDatedFile(
-  import.meta.glob<string>('../*-combined-batting-bowling-fielding.csv', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  }),
-)
-
 export interface TeamMetadata {
   /** Full PlayHQ team name, used to match the Team in results and the Ladder. */
   name: string
@@ -286,7 +263,6 @@ export interface TeamMetadata {
 
 export interface SeasonMetadata {
   title: string
-  lastUpdated: string
   selectedLastMatchDate?: string
 }
 
@@ -299,13 +275,17 @@ export interface LadderEntry {
   drawnOrNoResult: number
   points: number
   nrr: number
+  /** Penalty or bonus points on top of the usual win/loss/no-result points. */
+  pointsAdjustment?: number
 }
 
 export interface SeasonConfig {
   team: TeamMetadata
   season: SeasonMetadata
   ladder?: LadderEntry[]
-  manualTallies?: ManualTalliesConfig
+  manualTallies?: ManualTalliesInput
+  /** Names used in `manualTallies` that differ from the PlayHQ name. */
+  nicknames?: Record<string, string>
 }
 
 export interface SeasonDashboardProps {
@@ -392,9 +372,9 @@ function mobileCollapse(
 const THEME_OPTIONS: RetroThemeId[] = ['ch9', 'snes', 'club']
 
 export function SeasonDashboard({
-  seasonJson = defaultSeasonData,
-  matchResultsCsv = defaultMatchResultsCsv,
-  combinedStatsCsv = defaultCombinedStatsCsv,
+  seasonJson = liveSeason,
+  matchResultsCsv = liveMatchResults.contents,
+  combinedStatsCsv = liveCombinedStats.contents,
 }: SeasonDashboardProps) {
   const [activeTheme, setActiveTheme] = useState<RetroThemeId>('ch9')
   const theme = RETRO_THEMES[activeTheme]
@@ -437,11 +417,13 @@ export function SeasonDashboard({
   const matches = parseMatchResults(matchResultsCsv)
   const lastMatch = selectLastMatch(matches, season.selectedLastMatchDate)
   const nextUpcomingMatch = selectNextUpcomingMatch(matches)
-  const playerStats = parseSeasonStats(combinedStatsCsv, config.manualTallies)
-  const leaderboardCards = buildLeaderboardCards(
-    playerStats,
+  const lastUpdated = formatLastUpdated(matches)
+  const manualTallies = totalManualTallies(
     config.manualTallies,
+    config.nicknames,
   )
+  const playerStats = parseSeasonStats(combinedStatsCsv, manualTallies)
+  const leaderboardCards = buildLeaderboardCards(playerStats, manualTallies)
   const activeDiscipline = STATS_DISCIPLINES[activeStatsTab]
   const activeStatsColumns = activeDiscipline.columns
   const activeSort = sortStateByTab[activeStatsTab]
@@ -539,9 +521,11 @@ export function SeasonDashboard({
               </div>
             </div>
             <div className="flex flex-col items-start gap-2 sm:items-end">
-              <span className={theme.updatedPill}>
-                Last updated: {season.lastUpdated}
-              </span>
+              {lastUpdated && (
+                <span className={theme.updatedPill}>
+                  Last updated: {lastUpdated}
+                </span>
+              )}
             </div>
           </div>
         </div>

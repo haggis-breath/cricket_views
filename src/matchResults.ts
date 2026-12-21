@@ -170,6 +170,15 @@ export function selectLastMatch(
   return matches[0]
 }
 
+/** e.g. `Round 11 (19 Dec 2026)`; undefined until a match has been played. */
+export function formatLastUpdated(
+  matches: ParsedMatchRow[],
+): string | undefined {
+  const latest = selectLastMatch(matches)
+  if (!latest || latest.status === 'UPCOMING') return undefined
+  return `${latest.roundName} (${formatMatchDate(latest.matchDate)})`
+}
+
 export function selectNextUpcomingMatch(
   matches: ParsedMatchRow[],
 ): ParsedMatchRow | undefined {
